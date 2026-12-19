@@ -1,0 +1,59 @@
+#!/bin/bash
+# 🐊 Jacazul launch flags, shared by every launcher (sourced library).
+#
+# jacazul_parse_launch_args "$@"
+#   Consumes --jacazul-session <id>, --ini <plan> and --task <uuid>, and
+#   leaves every other argument, in order, in JACAZUL_LAUNCH_ARGS. Run it
+#   before the environment bootstrap, so a given session ID is kept.
+#
+# jacazul_apply_launch_focus
+#   After the environment bootstrap, anchors the session on --ini and
+#   --task through 'tw-flow session anchor'. A no-op without them.
+#
+# Functions only: sourcing this file changes nothing.
+
+jacazul_parse_launch_args() {
+    JACAZUL_LAUNCH_ARGS=()
+    JACAZUL_LAUNCH_INI=""
+    JACAZUL_LAUNCH_TASK=""
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --jacazul-session | --ini | --task)
+                if [ "$#" -lt 2 ] || [ -z "$2" ]; then
+                    printf '❌ %s needs a value.\n' "$1" >&2
+                    printf '   ACTION: --jacazul-session <id>, --ini <plan>, --task <uuid>.\n' >&2
+                    return 2
+                fi
+                case "$1" in
+                    --jacazul-session) export JACAZUL_SESSION_ID="$2" ;;
+                    --ini) JACAZUL_LAUNCH_INI="$2" ;;
+                    --task) JACAZUL_LAUNCH_TASK="$2" ;;
+                esac
+                shift 2
+                ;;
+            *)
+                JACAZUL_LAUNCH_ARGS+=("$1")
+                shift
+                ;;
+        esac
+    done
+}
+
+jacazul_apply_launch_focus() {
+    if [ -z "$JACAZUL_LAUNCH_INI" ] && [ -z "$JACAZUL_LAUNCH_TASK" ]; then
+        return 0
+    fi
+    local tw_flow="$HOME/.jacazul-ai/.venv/bin/tw-flow"
+    if [ ! -x "$tw_flow" ]; then
+        tw_flow="$PROJECT_ROOT/skills/taskwarrior-expert/scripts/tw-flow"
+    fi
+    local args=(session anchor)
+    if [ -n "$JACAZUL_LAUNCH_INI" ]; then
+        args+=(--ini "$JACAZUL_LAUNCH_INI")
+    fi
+    if [ -n "$JACAZUL_LAUNCH_TASK" ]; then
+        args+=(--task "$JACAZUL_LAUNCH_TASK")
+    fi
+    # stderr only: pi's RPC mode keeps stdout a strict JSONL stream.
+    "$tw_flow" "${args[@]}" >&2
+}

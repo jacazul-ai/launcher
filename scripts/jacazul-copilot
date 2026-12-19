@@ -7,16 +7,17 @@ PROJECT_ROOT="$(readlink -f "$SCRIPT_DIR/..")"
 export JACAZUL_HARNESS="${JACAZUL_HARNESS:-copilot}"
 
 # -----------------------------------------------------------------------------
-# Session Restore: parse --jacazul-session BEFORE bootstrap sources
+# Launch flags: --jacazul-session, --ini, --task BEFORE bootstrap sources
 # -----------------------------------------------------------------------------
-for i in "$@"; do
-    if [[ "$i" == "--jacazul-session" ]]; then
-        _next=true
-    elif [[ "${_next:-false}" == "true" ]]; then
-        export JACAZUL_SESSION_ID="$i"
-        _next=false
-    fi
-done
+LAUNCH_ARGS_LIB="$PROJECT_ROOT/scripts/bootstrap/launch-args"
+if [ -f "$LAUNCH_ARGS_LIB" ]; then
+    source "$LAUNCH_ARGS_LIB"
+else
+    echo "❌ Jacazul launch flags not found at $LAUNCH_ARGS_LIB" >&2
+    exit 1
+fi
+jacazul_parse_launch_args "$@" || exit 2
+set -- "${JACAZUL_LAUNCH_ARGS[@]}"
 
 # -----------------------------------------------------------------------------
 # Runtime Bootstrap (Dynamics)
@@ -89,6 +90,9 @@ REAL_COPILOT=$(which -a copilot | grep -v "$PROJECT_ROOT/scripts/copilot" | head
 
 # Run GitHub Copilot CLI directly
 [ -n "$DEBUG" ] && echo "🐊 jacazul-copilot: Starting direct execution via [$REAL_COPILOT]"
+
+# Anchor the session on --ini and --task before the harness starts.
+jacazul_apply_launch_focus || exit 1
 
 # DRY RUN: Exit before execution if DRY is set
 if [ -n "$DRY" ]; then
