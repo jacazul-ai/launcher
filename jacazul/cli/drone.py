@@ -196,8 +196,14 @@ def open_window(tmux_session: str, directory: str, name: str) -> str:
     return res.stdout.strip()
 
 
-def launch_line(harness: str, session: str, ini: str, task: str, message):
-    """Build the shell line that starts a worker launcher."""
+def launch_line(
+    harness: str, session: str, ini: str, task: str, message, extra=()
+):
+    """Build the shell line that starts a worker launcher.
+
+    extra holds the arguments given after '--', passed to the launcher
+    as they are, such as --model for the harness.
+    """
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", harness):
         raise DroneError(
             REFUSED,
@@ -212,6 +218,7 @@ def launch_line(harness: str, session: str, ini: str, task: str, message):
         words += ["--ini", ini]
     if task:
         words += ["--task", task]
+    words += list(extra)
     if message:
         words.append(message)
     return shlex.join(words)

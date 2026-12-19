@@ -17,6 +17,7 @@ while [ "$#" -gt 0 ]; do
         --jacazul-session) session="$2"; shift 2 ;;
         --ini) ini="$2"; shift 2 ;;
         --task) task="$2"; shift 2 ;;
+        --model) model="$2"; shift 2 ;;
         *) first="$1"; shift ;;
     esac
 done
@@ -24,7 +25,8 @@ export JACAZUL_SESSION_ID="$session"
 if [ -n "$ini" ]; then
     "$FAKE_FLOW" session anchor --ini "$ini" ${task:+--task "$task"} || exit 1
 fi
-echo "booted $session first=$first leak=${JACAZUL_ENV_INITIALIZED:-none}"
+echo "booted $session first=$first leak=${JACAZUL_ENV_INITIALIZED:-none}" \\
+    "model=${model:-none}"
 while IFS= read -r line; do
     nonce=""
     case "$line" in
@@ -95,9 +97,10 @@ class DroneSessionTest(JacazulTest):
             line.split("=", 1) for line in out.splitlines() if "=" in line
         )
 
-    def spawn(self, extra="--ini chain"):
+    def spawn(self, extra="--ini chain", tail=""):
         out, err, code = self.flow(
             f"spawn fake {extra} --tmux-session drones --dir {self.test_dir}"
+            f" {tail}"
         )
         self.assertEqual(code, 0, msg=err)
         info = self.fields(out)
@@ -129,6 +132,18 @@ class DroneSessionTest(JacazulTest):
         self.assertIn("leak=none", screen)
         with open(self.focus_file(info["session"]), "rb") as fh:
             self.assertEqual(orjson.loads(fh.read())["focused_plan"], "chain")
+
+    def test_spawn_passes_arguments_after_a_double_dash_to_the_launcher(self):
+        info = self.spawn("--ini chain hello", "-- --model m1")
+
+        screen = self.screen(info["target"])
+        self.assertIn("first=hello", screen)
+        self.assertIn("model=m1", screen)
+
+    def test_spawn_without_a_double_dash_passes_no_launcher_arguments(self):
+        info = self.spawn()
+
+        self.assertIn("model=none", self.screen(info["target"]))
 
     def test_spawn_refuses_an_unknown_ini_before_opening_a_window(self):
         _, err, code = self.flow(

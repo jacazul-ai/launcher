@@ -1341,7 +1341,12 @@ class FlowManager:
             while os.path.exists(self.session_files(session)[0]):
                 session = uuid_lib.uuid4().hex[:8]
         line = drone.launch_line(
-            harness, session, ini, task, opts["message"] or "onboard"
+            harness,
+            session,
+            ini,
+            task,
+            opts["message"] or "onboard",
+            opts.get("launcher_args", ()),
         )
         target = drone.open_window(
             opts["tmux_session"], opts["dir"], f"drone-{session}"
@@ -1812,7 +1817,8 @@ DRONE_OPTIONS = (
 DRONE_NUMBERS = ("--timeout", "--idle", "--lines")
 DRONE_USAGE = (
     "Usage: tw-flow session spawn <harness> (--ini <plan> [--task <uuid>] "
-    "| --session <id>) [--tmux-session <name>] [--dir <path>] [message]\n"
+    "| --session <id>) [--tmux-session <name>] [--dir <path>] [message] "
+    "[-- <launcher args>]\n"
     "       tw-flow session send <target> <text>\n"
     "       tw-flow session wait <target> --receipt <r> [--session <id>] "
     "[--nonce <n>] [--timeout <s>] [--idle <s>]\n"
@@ -1824,6 +1830,9 @@ DRONE_USAGE = (
 def parse_drone_options(words: List[str]):
     """Split drone arguments into options and positional words."""
     opts, rest, i = {}, [], 0
+    if "--" in words:
+        cut = words.index("--")
+        opts["launcher_args"], words = words[cut + 1:], words[:cut]
     while i < len(words):
         word = words[i]
         if word in DRONE_OPTIONS:
@@ -1866,6 +1875,7 @@ def run_drone(flow, sub: str, words: List[str]):
                     "tmux_session": opts.get("tmux_session", ""),
                     "dir": opts.get("dir", ""),
                     "message": " ".join(rest[1:]),
+                    "launcher_args": opts.get("launcher_args", []),
                 },
             )
         elif sub == "send":
