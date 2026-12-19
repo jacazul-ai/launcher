@@ -99,8 +99,9 @@ whole initiative developed this way, ask for a DIVE in any language:
 "faz o DIVE", "manda o dive", "do the dive", or just "DIVE". The agent
 then follows one procedure, carried by the `jacazul-engine` skill:
 
-1. Opens the initiative (DESIGN, EXECUTE, TEST, REFINE) with a ticket and
-   focus on the first task.
+1. Opens the initiative with a ticket and focus on the first task. The
+   full chain (DESIGN, EXECUTE, TEST, REFINE) is the ideal; legacy or
+   narrow work can be just DESIGN and EXECUTE, with or without TEST.
 2. Closes the contract with you: behavior, scope, risks, exclusions and
    acceptance criteria, recorded in the DESIGN task.
 3. Waits for your explicit approval. Nothing is implemented before it.
