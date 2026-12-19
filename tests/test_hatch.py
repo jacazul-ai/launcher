@@ -237,10 +237,17 @@ class TestHatchEngine(unittest.TestCase):
         self.assertIn("**Not a trigger:**", rendered_glossary)
         self.assertNotIn("references/dive", rendered_glossary)
         self.assertIn("Define, Implement, Validate, Exhibit", rendered_dive)
-        self.assertIn("pode implementar DIVE", rendered_dive)
+        dive_prose = " ".join(rendered_dive.split())
+        # The contract is the operator's: the agent asks what it has not
+        # understood, then asks its own approval question, and never
+        # dictates a phrase for the operator to repeat.
+        self.assertNotIn("Entendi o contrato", rendered_dive)
+        self.assertIn("Posso começar o DIVE?", dive_prose)
+        self.assertIn("never dictates a phrase", dive_prose)
+        self.assertIn("what it has not understood", dive_prose)
+        self.assertIn("Any clear yes approves", dive_prose)
         # The full task chain is the ideal, not a fixed shape: legacy or
         # narrow work sizes the chain down, and DESIGN always opens it.
-        dive_prose = " ".join(rendered_dive.split())
         self.assertIn("The full chain is the ideal", dive_prose)
         self.assertIn("`DESIGN`, `EXECUTE` is enough", dive_prose)
         self.assertIn("`DESIGN` always opens it", dive_prose)

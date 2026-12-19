@@ -45,9 +45,18 @@ Notes describe this deliverable, never the workflow itself.
 
 ## 3. Approval
 
-The operator approves the closed contract, in words like:
+The contract is the operator's, given to the agent; the agent is the one
+who must understand it. While anything is open, the agent asks about
+exactly what it has not understood, one targeted question per gap. When
+nothing is open, it presents the closed contract (decision, acceptance
+criteria, the primitives the work will use, what stays out) and ends
+with its own question, in the session language:
 
-> Entendi o contrato, pode implementar DIVE.
+> Contrato, critérios e primitivas fechados. Posso começar o DIVE?
+
+The agent never dictates a phrase for the operator to repeat, and never
+asks whether the operator understood the contract. Any clear yes
+approves: "pode", "manda", "pode implementar DIVE", "vamos pra abraço".
 
 Without explicit approval nothing is implemented. Anchoring focus on a task
 is not approval. Run `tw-flow dive <plan>` to mark the initiative, so
