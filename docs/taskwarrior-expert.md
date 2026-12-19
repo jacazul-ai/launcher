@@ -92,12 +92,12 @@ Checks for newly unblocked tasks and updates initiative progress.
 
 ---
 
-## 🔁 E2E Development
+## 🔁 DIVE Development
 
-When you want a whole initiative developed end to end, ask for it in any
-language: "desenvolve isso e2e", "termina isso e2e", "take care of this
-e2e". The agent then follows one procedure, carried by the
-`jacazul-engine` skill:
+DIVE stands for Define, Implement, Validate, Exhibit. When you want a
+whole initiative developed this way, ask for a DIVE in any language:
+"faz o DIVE", "manda o dive", "do the dive", or just "DIVE". The agent
+then follows one procedure, carried by the `jacazul-engine` skill:
 
 1. Opens the initiative (DESIGN, EXECUTE, TEST, REFINE) with a ticket and
    focus on the first task.
@@ -107,8 +107,8 @@ e2e". The agent then follows one procedure, carried by the
    The approval gives the agent autonomy for the rest of the initiative:
    it commits, closes each task with an `OUTCOME` and moves the focus to
    the next task without asking you each time. The agent marks the
-   initiative with `tw-flow e2e <plan>`, so `tw-flow status` shows
-   `E2E AUTONOMY` for the whole run, and `tw-flow done` moves the focus to
+   initiative with `tw-flow dive <plan>`, so `tw-flow status` shows
+   `DIVE AUTONOMY` for the whole run, and `tw-flow done` moves the focus to
    the next task by itself.
 4. Implements one task at a time, test first, with the gates of whatever
    is being implemented and atomic commits: one logical change per
@@ -121,7 +121,7 @@ e2e". The agent then follows one procedure, carried by the
 The autonomy ends at the initiative: pushing, rewriting history, touching
 other initiatives and filling a design gap still need you.
 
-`e2e` alone, or anything about end-to-end tests, does not start it.
+Anything about end-to-end tests ("run the e2e tests") does not start it.
 
 ---
 

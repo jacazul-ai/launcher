@@ -199,6 +199,13 @@ auto-triggering rather than the hub routing. The `without` arm also asks
 for a contract on its own; the delta is reading and following the
 reference.
 
+The procedure was renamed from E2E to DIVE in #149, after this
+measurement. The cases are now `08-dive-any-language` ("haz el DIVE"),
+`09-e2e-tests-are-not-dive` (same prompt) and `10-faz-o-dive`, and their
+graders match `dive-development.md`. The table above is the E2E wording
+as measured. The renamed cases have not been run since; the runner is
+Claude Code's, so a new run covers that harness only.
+
 Not covered yet:
 
 - `session.md`, `modes.md`, `language.md` and `glossary.md` triggers;
