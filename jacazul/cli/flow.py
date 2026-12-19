@@ -12,6 +12,7 @@ from jacazul.taskwarrior.core import (
     CacheManager,
     TaskWrapper,
     FocusManager,
+    FocusState,
     BrokerFactory,
 )
 
@@ -1245,6 +1246,73 @@ class FlowManager:
 
         self.success(f"Purged {len(orphans)} orphan session(s).")
 
+    def cmd_session_anchor(self, ini: str, task: str):
+        """Anchor a session that is about to start on an initiative.
+
+        Launchers call this for --ini and --task before the harness starts,
+        so a spawned session boots with its own focus. A session that
+        already has a focus file is being resumed and keeps its focus.
+        """
+        if task and not ini:
+            self.error(
+                "--task needs --ini.\n"
+                "   ACTION: pass the task's initiative too: "
+                "--ini <plan> --task <uuid>."
+            )
+        if not ini:
+            self.error(
+                "Usage: tw-flow session anchor --ini <plan> [--task <uuid>]"
+            )
+        session_file = self.focus.session_file_path
+        if not session_file:
+            self.error(
+                "No session to anchor: JACAZUL_SESSION_ID is not set.\n"
+                "   ACTION: launch through a jacazul launcher, which sets "
+                "the session before anchoring."
+            )
+        if os.path.exists(session_file):
+            current = self.focus.load()
+            self.error(
+                f"Session {os.environ['JACAZUL_SESSION_ID']} already has a "
+                f"focus ({current.focused_plan or '-'} / "
+                f"{(current.focused_task_uuid or '-')[:8]}).\n"
+                "   ACTION: resume it without --ini or --task, or launch a "
+                "new session."
+            )
+        pending = self.tw.export([f'project:"{ini}"', "status:pending"])
+        if not pending:
+            self.error(
+                f"Initiative '{ini}' has no pending tasks.\n"
+                "   ACTION: run 'tw-flow plans' and pass an existing "
+                "initiative."
+            )
+        if task:
+            uuid = self.resolve_uuid(task)
+            found = self.tw.export([uuid])
+            if not found or found[0].get("status") != "pending":
+                self.error(
+                    f"Task {task} is not a pending task.\n"
+                    f"   ACTION: run 'tw-flow status {ini}' and pick one."
+                )
+            owner = found[0].get("project", "")
+            if owner != ini:
+                self.error(
+                    f"Task {uuid[:8]} belongs to '{owner}', not '{ini}'.\n"
+                    f"   ACTION: pass --ini {owner}, or pick a task from "
+                    f"'tw-flow status {ini}'."
+                )
+        else:
+            uuid = min(pending, key=lambda t: t.get("id", 0))["uuid"]
+        self.focus.save(
+            FocusState(
+                focused_plan=ini,
+                focused_task_uuid=uuid,
+                task_track=[{"uuid": uuid, "plan": ini}],
+                plans_of_interest=[],
+            )
+        )
+        self.success(f"Session anchored to {ini} / {uuid[:8]}.")
+
     def cmd_session_ack(self):
         """Acknowledge session handoff note.
 
@@ -1655,6 +1723,14 @@ class FlowManager:
             render(uuid)
 
 
+def option_value(args: List[str], name: str) -> str:
+    """Return the value after an option flag, or an empty string."""
+    if name not in args:
+        return ""
+    idx = args.index(name)
+    return args[idx + 1] if idx + 1 < len(args) else ""
+
+
 def main():
     if len(sys.argv) < 2:
         print(f"tw-flow v{VERSION}")
@@ -1831,11 +1907,15 @@ def main():
         elif sub == "purge":
             confirm = "--confirm" in args
             flow.cmd_session_purge(confirm=confirm)
+        elif sub == "anchor":
+            flow.cmd_session_anchor(
+                option_value(args, "--ini"), option_value(args, "--task")
+            )
         else:
             flow.error(
                 "Usage: tw-flow session <subcommand>\n"
                 "   ACTION: Available subcommands: list, dump, resume, "
-                "ack, purge"
+                "ack, purge, anchor"
             )
     elif cmd == "roadmap":
         sub = args[0] if args else None
@@ -2087,7 +2167,7 @@ def main():
             "  focus [plan|task|pop|interest|clear]\n"
             "  tree [plan]\n"
             "  roadmap [init|add <phase> <desc> [--ini <plan>]]\n"
-            "  session [list|dump]"
+            "  session [list|dump|anchor --ini <plan> [--task <uuid>]]"
         )
     else:
         flow.error(f"Unknown command: {cmd}")
