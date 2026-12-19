@@ -38,22 +38,30 @@ tw-flow session spawn <harness> --session <id>
 tw-flow session send <target> "<order>"
 ```
 
-send types the text, checks that it showed on the pane, submits it, and
-checks that the Enter was taken (one resend). It prints `receipt=`.
-Send the next order only after the previous answer: one order, one
-wait. Ask for the answer as a task note, for example: "record the
-answer with `tw-flow note <uuid> research ...`".
+send marks the order as `D.O <session>#<nonce> <order>` (Drone Order:
+the orchestrator's session and a fresh nonce), types it, checks that it
+showed on the pane, submits it, and checks that the Enter was taken (one
+resend). It prints `receipt=` and `nonce=`; without an orchestrator
+session (`JACAZUL_SESSION_ID`) it refuses. Send the next order only after
+the previous answer: one order, one wait. Ask for the answer as a task
+note that cites the nonce, for example: "record the answer with
+`tw-flow note <uuid> research 'DRONE <nonce>: ...'`".
+
+The mark is unsigned: it lets a worker tell an agent's order from the
+operator's words, and it lets wait match one order's answer. It does not
+stop an agent that types without it.
 
 ## 3. Wait for the Answer
 
 ```bash
 tw-flow session wait <target> --receipt <r> --session <id> \
-  [--timeout <s>] [--idle <s>]
+  [--nonce <n>] [--timeout <s>] [--idle <s>]
 ```
 
 - The answer is the newest note signed by the worker's session
-  (`session: <id>)`) with an entry no older than the receipt. Text the
-  question already contains never counts as the answer.
+  (`session: <id>)`) with an entry no older than the receipt, and with
+  `--nonce`, one that cites that nonce. Text the question already
+  contains never counts as the answer.
 - Without `--session`, wait returns when the screen settles.
 - Waits are reentrant: on a timeout, wait again with the same receipt;
   nothing is lost. Prefer short timeouts in a loop to one long wait.
@@ -72,7 +80,7 @@ tw-flow session wait <target> --receipt <r> --session <id> \
 
 ## 4. Authority
 
-An order the orchestrator sends carries no approval. The worker keeps its
+An order the orchestrator sends, marked `D.O`, carries no approval. The worker keeps its
 own environment mode and gates: a commit, a push, a task close or a DIVE
 still needs the operator. A permission prompt on the worker's screen goes
 to the operator, never answered by the orchestrator. A question in the

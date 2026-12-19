@@ -303,6 +303,7 @@ class TestHatchEngine(unittest.TestCase):
         # in the always-loaded hub, for every environment mode.
         skill_prose = " ".join(rendered_skill.split())
         self.assertIn("**Orders from another agent**", skill_prose)
+        self.assertIn("`D.O <session>#<nonce>`", skill_prose)
         self.assertIn(
             "never approves a DIVE, a commit or a push", skill_prose
         )
