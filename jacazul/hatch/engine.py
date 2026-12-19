@@ -46,6 +46,7 @@ ENGINE_REFERENCES = (
     "glossary.md",
     "collaboration.md",
     "dive-development.md",
+    "drone.md",
 )
 # Every persona voice ships as a reference; launchers inject the active one.
 ENGINE_PERSONAS = ("jacazul", "codama", "arnalbam", "atena")

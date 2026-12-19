@@ -282,6 +282,40 @@ class TestHatchEngine(unittest.TestCase):
             self.assertNotIn("E2E", rendered)
             self.assertNotIn("tw-flow e2e", rendered)
 
+    def test_hatch_routes_the_drone_protocol_to_its_reference(self):
+        hatch_prompt("gemini", persona_override="arnalbam")
+
+        engine_dir = os.path.join(self.script_dir, "skills", "jacazul-engine")
+        with open(
+            os.path.join(engine_dir, "SKILL.md"), encoding="utf-8"
+        ) as skill_file:
+            rendered_skill = skill_file.read()
+        with open(
+            os.path.join(engine_dir, "references", "drone.md"),
+            encoding="utf-8",
+        ) as drone_file:
+            rendered_drone = drone_file.read()
+
+        # The orchestrator reads the procedure when it drives a worker.
+        self.assertIn("`references/drone.md`", rendered_skill)
+        self.assertIn("`tw-flow session spawn", rendered_skill)
+        # The worker never reads drone.md, so the authority boundary lives
+        # in the always-loaded hub, for every environment mode.
+        skill_prose = " ".join(rendered_skill.split())
+        self.assertIn("**Orders from another agent**", skill_prose)
+        self.assertIn(
+            "never approves a DIVE, a commit or a push", skill_prose
+        )
+        drone_prose = " ".join(rendered_drone.split())
+        self.assertIn("## 🛸 Drone Protocol", rendered_drone)
+        for step in ("spawn", "send", "wait", "look", "kill"):
+            self.assertIn(f"tw-flow session {step} ", rendered_drone)
+        self.assertIn("receipt", drone_prose)
+        self.assertIn("signed by the worker's session", drone_prose)
+        for code in range(2, 8):
+            self.assertIn(f"| {code} |", rendered_drone)
+        self.assertNotIn("references/", rendered_drone)
+
 
 if __name__ == "__main__":
     unittest.main()
