@@ -55,8 +55,12 @@ with its own question, in the session language:
 > Contrato, critérios e primitivas fechados. Posso começar o DIVE?
 
 The agent never dictates a phrase for the operator to repeat, and never
-asks whether the operator understood the contract. Any clear yes
-approves: "pode", "manda", "pode implementar DIVE", "vamos pra abraço".
+asks whether the operator understood the contract. Any clear yes to
+that question approves: "dive", "pode", "manda", "manda ver", "vamos pra
+abraço". Once approved, never ask for approval again in other words
+("você autoriza...?"): run `tw-flow dive <plan>` and start. A question
+back about the contract ("o contrato cobre os testes?") is not a yes:
+answer it, then ask your question again.
 
 Without explicit approval nothing is implemented. Anchoring focus on a task
 is not approval. Run `tw-flow dive <plan>` to mark the initiative, so

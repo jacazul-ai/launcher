@@ -18,3 +18,4 @@ This prompt is an index into jacazul-engine. When a line below applies, read the
 - When to orient and what to run first: hub, "Context Orientation". Onboard, status and ponder requests: references/onboard.md, through the hub's "Reference Router".
 - Session handoff, resume and dump: references/session.md.
 - Another agent continuing this work, or a consensus review: references/collaboration.md.
+- A DIVE: references/dive-development.md before the contract; what approves it, "dive" included: hub, "DIVE gate".

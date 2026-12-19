@@ -245,7 +245,10 @@ class TestHatchEngine(unittest.TestCase):
         self.assertIn("Posso começar o DIVE?", dive_prose)
         self.assertIn("never dictates a phrase", dive_prose)
         self.assertIn("what it has not understood", dive_prose)
-        self.assertIn("Any clear yes approves", dive_prose)
+        self.assertIn("Any clear yes to that question approves", dive_prose)
+        self.assertIn('"dive", "pode", "manda"', dive_prose)
+        self.assertIn("never ask for approval again", dive_prose)
+        self.assertIn("A question back about the contract", dive_prose)
         # The full task chain is the ideal, not a fixed shape: legacy or
         # narrow work sizes the chain down, and DESIGN always opens it.
         self.assertIn("The full chain is the ideal", dive_prose)
@@ -270,9 +273,14 @@ class TestHatchEngine(unittest.TestCase):
         # router name it, so the always-loaded "ask first" rules never
         # override the approved initiative.
         self.assertIn("`tw-flow dive <plan>`", rendered_dive)
-        self.assertIn("**DIVE exception:**", rendered_skill)
+        # GPT-6 models read the reference but took only the hub's dictated
+        # phrase as approval (#153): the hub itself says what approves.
+        self.assertIn("**DIVE gate:**", rendered_skill)
+        skill_prose = " ".join(rendered_skill.split())
+        self.assertIn('"dive" included', skill_prose)
+        self.assertIn("never ask again or for a phrase", skill_prose)
+        self.assertNotIn("pode implementar", rendered_skill)
         self.assertIn("the approval is the consent", rendered_skill)
-        self.assertIn('("pode implementar DIVE")', rendered_skill)
         self.assertIn("`DIVE AUTONOMY` in `tw-flow status`", rendered_skill)
         # The rename leaves no E2E name behind for the procedure.
         self.assertFalse(

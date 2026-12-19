@@ -25,6 +25,10 @@ POINTERS = (
     "references/onboard.md",
     "references/session.md",
     "references/collaboration.md",
+    # GPT-6 models asked for a dictated phrase after a DIVE contract
+    # (#153): the always-loaded prompt names the gate itself.
+    "references/dive-development.md",
+    '"DIVE gate"',
 )
 # Signatures and voice slang belong to a persona's own specification.
 PERSONA_VOICE = re.compile(

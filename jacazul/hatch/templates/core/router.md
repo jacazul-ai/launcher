@@ -11,7 +11,7 @@ procedure. Every reference is one read, with no further references inside.
 | A `[GUIDE]` task or request; naming a mode in the user's language (MODE vs modo) | `references/modes.md` |
 | The session language is not anchored yet, or the user keeps writing in another language | `references/language.md` |
 | Another agent or session continuing this work; a consensus review (`consensus review`, `revc`, `crev`, "manda um consensus") | `references/collaboration.md` |
-| A request, in any language, for a DIVE ("faz o DIVE", "manda o dive", "do the dive", or `DIVE` alone), the operator's approval of that contract ("pode implementar DIVE"), or `DIVE AUTONOMY` in `tw-flow status`; not a request about end-to-end tests | `references/dive-development.md` |
+| A request, in any language, for a DIVE ("faz o DIVE", "do the dive", or `DIVE` alone), or `DIVE AUTONOMY` in `tw-flow status`; not a request about end-to-end tests. Read it before the contract; "DIVE gate" says what approves | `references/dive-development.md` |
 | Driving worker sessions (`tw-flow session spawn`, `send`, `wait`; "sobe um worker") | `references/drone.md` |
 | `i&d`, `ied`, or any other shorthand not defined in this hub | `references/glossary.md` |
 | A persona handoff | `references/personas/<id>.md` from the Persona Roster |
