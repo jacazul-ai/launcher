@@ -5,9 +5,12 @@ import re
 import io
 import orjson
 import subprocess
+import uuid as uuid_lib
 from contextlib import redirect_stdout
+from datetime import timedelta
 from typing import List, Optional, Dict, Any
 from importlib.metadata import version as _pkg_version
+from jacazul.cli import drone
 from jacazul.taskwarrior.core import (
     CacheManager,
     TaskWrapper,
@@ -1246,6 +1249,103 @@ class FlowManager:
 
         self.success(f"Purged {len(orphans)} orphan session(s).")
 
+    def anchor_target(self, ini: str, task: str):
+        """Return (task uuid, problem) for anchoring a session on ini."""
+        if task and not ini:
+            return None, (
+                "--task needs --ini.\n"
+                "   ACTION: pass the task's initiative too: "
+                "--ini <plan> --task <uuid>."
+            )
+        if not ini:
+            return None, (
+                "Usage: tw-flow session anchor --ini <plan> [--task <uuid>]"
+            )
+        pending = self.tw.export([f'project:"{ini}"', "status:pending"])
+        if not pending:
+            return None, (
+                f"Initiative '{ini}' has no pending tasks.\n"
+                "   ACTION: run 'tw-flow plans' and pass an existing "
+                "initiative."
+            )
+        if not task:
+            return min(pending, key=lambda t: t.get("id", 0))["uuid"], None
+        uuid = self.resolve_uuid(task)
+        found = self.tw.export([uuid])
+        if not found or found[0].get("status") != "pending":
+            return None, (
+                f"Task {task} is not a pending task.\n"
+                f"   ACTION: run 'tw-flow status {ini}' and pick one."
+            )
+        owner = found[0].get("project", "")
+        if owner != ini:
+            return None, (
+                f"Task {uuid[:8]} belongs to '{owner}', not '{ini}'.\n"
+                f"   ACTION: pass --ini {owner}, or pick a task from "
+                f"'tw-flow status {ini}'."
+            )
+        return uuid, None
+
+    def session_files(self, session: str):
+        """Return the focus file and handoff note paths of a session."""
+        data_dir = self.focus.data_dir
+        return (
+            os.path.join(data_dir, f"focus-{session}.json"),
+            os.path.join(data_dir, f"session-note-{session}.md"),
+        )
+
+    def drone_answer(self, since, session: str) -> str:
+        """Return the newest note signed by session since a receipt."""
+        after = (since - timedelta(seconds=1)).strftime("%Y%m%dT%H%M%SZ")
+        signature = f"session: {session})"
+        receipt = since.strftime("%Y%m%dT%H%M%SZ")
+        answers = [
+            note
+            for t in self.tw.export([f"modified.after:{after}"])
+            for note in t.get("annotations", [])
+            if note.get("entry", "") >= receipt
+            and note.get("description", "").endswith(signature)
+        ]
+        if not answers:
+            return ""
+        return max(answers, key=lambda n: n["entry"])["description"]
+
+    def cmd_session_spawn(self, harness: str, opts: dict):
+        """Open a tmux window and start a worker session in it."""
+        session, ini, task = opts["session"], opts["ini"], opts["task"]
+        if session:
+            if ini or task:
+                raise drone.DroneError(
+                    drone.REFUSED,
+                    f"Session {session} already has its focus; a resume "
+                    "keeps it.\n"
+                    "   ACTION: drop --ini and --task, or spawn a new "
+                    "session without --session.",
+                )
+            if not any(map(os.path.exists, self.session_files(session))):
+                raise drone.DroneError(
+                    drone.REFUSED,
+                    f"No session {session} to resume.\n"
+                    "   ACTION: run 'tw-flow session list', or spawn a new "
+                    "session with --ini <plan>.",
+                )
+        else:
+            _, problem = self.anchor_target(ini, task)
+            if problem:
+                raise drone.DroneError(drone.REFUSED, problem)
+            session = uuid_lib.uuid4().hex[:8]
+            while os.path.exists(self.session_files(session)[0]):
+                session = uuid_lib.uuid4().hex[:8]
+        line = drone.launch_line(
+            harness, session, ini, task, opts["message"] or "onboard"
+        )
+        target = drone.open_window(
+            opts["tmux_session"], opts["dir"], f"drone-{session}"
+        )
+        receipt = drone.receipt_now()
+        drone.type_line(target, line)
+        print(f"target={target}\nsession={session}\nreceipt={receipt}")
+
     def cmd_session_anchor(self, ini: str, task: str):
         """Anchor a session that is about to start on an initiative.
 
@@ -1253,16 +1353,9 @@ class FlowManager:
         so a spawned session boots with its own focus. A session that
         already has a focus file is being resumed and keeps its focus.
         """
-        if task and not ini:
-            self.error(
-                "--task needs --ini.\n"
-                "   ACTION: pass the task's initiative too: "
-                "--ini <plan> --task <uuid>."
-            )
-        if not ini:
-            self.error(
-                "Usage: tw-flow session anchor --ini <plan> [--task <uuid>]"
-            )
+        uuid, problem = self.anchor_target(ini, task)
+        if problem:
+            self.error(problem)
         session_file = self.focus.session_file_path
         if not session_file:
             self.error(
@@ -1279,30 +1372,6 @@ class FlowManager:
                 "   ACTION: resume it without --ini or --task, or launch a "
                 "new session."
             )
-        pending = self.tw.export([f'project:"{ini}"', "status:pending"])
-        if not pending:
-            self.error(
-                f"Initiative '{ini}' has no pending tasks.\n"
-                "   ACTION: run 'tw-flow plans' and pass an existing "
-                "initiative."
-            )
-        if task:
-            uuid = self.resolve_uuid(task)
-            found = self.tw.export([uuid])
-            if not found or found[0].get("status") != "pending":
-                self.error(
-                    f"Task {task} is not a pending task.\n"
-                    f"   ACTION: run 'tw-flow status {ini}' and pick one."
-                )
-            owner = found[0].get("project", "")
-            if owner != ini:
-                self.error(
-                    f"Task {uuid[:8]} belongs to '{owner}', not '{ini}'.\n"
-                    f"   ACTION: pass --ini {owner}, or pick a task from "
-                    f"'tw-flow status {ini}'."
-                )
-        else:
-            uuid = min(pending, key=lambda t: t.get("id", 0))["uuid"]
         self.focus.save(
             FocusState(
                 focused_plan=ini,
@@ -1723,6 +1792,104 @@ class FlowManager:
             render(uuid)
 
 
+DRONE_SUBCOMMANDS = ("spawn", "send", "look", "wait", "kill")
+DRONE_OPTIONS = (
+    "--ini",
+    "--task",
+    "--session",
+    "--tmux-session",
+    "--dir",
+    "--receipt",
+    "--timeout",
+    "--idle",
+    "--lines",
+)
+DRONE_NUMBERS = ("--timeout", "--idle", "--lines")
+DRONE_USAGE = (
+    "Usage: tw-flow session spawn <harness> (--ini <plan> [--task <uuid>] "
+    "| --session <id>) [--tmux-session <name>] [--dir <path>] [message]\n"
+    "       tw-flow session send <target> <text>\n"
+    "       tw-flow session wait <target> --receipt <r> [--session <id>] "
+    "[--timeout <s>] [--idle <s>]\n"
+    "       tw-flow session look <target> [--lines <n>]\n"
+    "       tw-flow session kill [<target>] [--session <id>]"
+)
+
+
+def parse_drone_options(words: List[str]):
+    """Split drone arguments into options and positional words."""
+    opts, rest, i = {}, [], 0
+    while i < len(words):
+        word = words[i]
+        if word in DRONE_OPTIONS:
+            if i + 1 >= len(words):
+                raise drone.DroneError(
+                    drone.REFUSED, f"{word} needs a value.\n{DRONE_USAGE}"
+                )
+            value = words[i + 1]
+            if word in DRONE_NUMBERS:
+                try:
+                    float(value)
+                except ValueError:
+                    raise drone.DroneError(
+                        drone.REFUSED,
+                        f"{word} needs a number, not '{value}'.\n"
+                        f"   ACTION: pass seconds or lines, e.g. {word} 30.",
+                    ) from None
+            opts[word[2:].replace("-", "_")] = value
+            i += 2
+        else:
+            rest.append(word)
+            i += 1
+    return opts, rest
+
+
+def run_drone(flow, sub: str, words: List[str]):
+    """Run one drone step; a DroneError exits with its own code."""
+    try:
+        opts, rest = parse_drone_options(words)
+        needs = {"spawn": 1, "send": 2, "look": 1, "wait": 1, "kill": 0}
+        if len(rest) < needs[sub]:
+            raise drone.DroneError(drone.REFUSED, DRONE_USAGE)
+        if sub == "spawn":
+            flow.cmd_session_spawn(
+                rest[0],
+                {
+                    "session": opts.get("session", ""),
+                    "ini": opts.get("ini", ""),
+                    "task": opts.get("task", ""),
+                    "tmux_session": opts.get("tmux_session", ""),
+                    "dir": opts.get("dir", ""),
+                    "message": " ".join(rest[1:]),
+                },
+            )
+        elif sub == "send":
+            print(f"receipt={drone.send(rest[0], ' '.join(rest[1:]))}")
+        elif sub == "look":
+            print(drone.look(rest[0], int(float(opts.get("lines", 40)))))
+        elif sub == "wait":
+            answer = drone.wait(
+                rest[0],
+                opts.get("receipt", ""),
+                opts.get("session", ""),
+                float(opts.get("timeout", 25)),
+                float(opts.get("idle", 20)),
+                flow.drone_answer,
+            )
+            if answer:
+                print(answer)
+        else:
+            session = opts.get("session", "")
+            files = flow.session_files(session) if session else ()
+            if not rest and not files:
+                raise drone.DroneError(drone.REFUSED, DRONE_USAGE)
+            for item in drone.kill(rest[0] if rest else "", files):
+                print(f"removed {item}")
+    except drone.DroneError as err:
+        print(f"ERROR: {err}", file=sys.stderr)
+        sys.exit(err.code)
+
+
 def option_value(args: List[str], name: str) -> str:
     """Return the value after an option flag, or an empty string."""
     if name not in args:
@@ -1911,11 +2078,13 @@ def main():
             flow.cmd_session_anchor(
                 option_value(args, "--ini"), option_value(args, "--task")
             )
+        elif sub in DRONE_SUBCOMMANDS:
+            run_drone(flow, sub, args[1:])
         else:
             flow.error(
                 "Usage: tw-flow session <subcommand>\n"
                 "   ACTION: Available subcommands: list, dump, resume, "
-                "ack, purge, anchor"
+                "ack, purge, anchor, spawn, send, look, wait, kill"
             )
     elif cmd == "roadmap":
         sub = args[0] if args else None
