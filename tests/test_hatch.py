@@ -238,6 +238,12 @@ class TestHatchEngine(unittest.TestCase):
         self.assertNotIn("references/dive", rendered_glossary)
         self.assertIn("Define, Implement, Validate, Exhibit", rendered_dive)
         self.assertIn("pode implementar DIVE", rendered_dive)
+        # The full task chain is the ideal, not a fixed shape: legacy or
+        # narrow work sizes the chain down, and DESIGN always opens it.
+        dive_prose = " ".join(rendered_dive.split())
+        self.assertIn("The full chain is the ideal", dive_prose)
+        self.assertIn("`DESIGN`, `EXECUTE` is enough", dive_prose)
+        self.assertIn("`DESIGN` always opens it", dive_prose)
         self.assertIn("## 7. Review the Trail", rendered_dive)
         # The approval lets the agent commit, close tasks and move the focus
         # while it implements, and that autonomy is only safe when every

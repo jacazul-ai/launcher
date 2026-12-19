@@ -17,8 +17,14 @@ end-to-end tests is not this procedure.
 
 ## 1. Open the Work
 
-- Create an initiative with dependent tasks: `DESIGN`, `EXECUTE`, `TEST`,
-  `REFINE`. Each description names its deliverable, not the workflow.
+- Create an initiative with dependent tasks, sized to the work.
+  The full chain is the ideal: `DESIGN`, `EXECUTE`, `TEST`, `REFINE`, as
+  greenfield work usually needs. Legacy code or a narrow change may
+  need less: `DESIGN`, `EXECUTE`, `TEST`, or `DESIGN`, `EXECUTE` is
+  enough. Add a task only when it has its own deliverable. `DESIGN`
+  always opens it, because the contract and the approval are recorded
+  there, and tests still come first inside every task (section 4).
+- Each description names its deliverable, not the workflow.
 - Create or link the external ticket on every task.
 - Anchor focus on the first task.
 
