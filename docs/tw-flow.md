@@ -206,8 +206,8 @@ Drive worker sessions in tmux windows (the drone protocol, see
 ```bash
 tw-flow session spawn <harness> --ini <plan> [--task <uuid>] [message]
 tw-flow session spawn <harness> --session <id>         # resume a worker
-tw-flow session send <target> "<order>"                # prints receipt=
-tw-flow session wait <target> --receipt <r> --session <id>
+tw-flow session send <target> "<order>"                # D.O mark; prints receipt=, nonce=
+tw-flow session wait <target> --receipt <r> --session <id> [--nonce <n>]
 tw-flow session look <target> [--lines <n>]
 tw-flow session kill [<target>] --session <id>
 ```

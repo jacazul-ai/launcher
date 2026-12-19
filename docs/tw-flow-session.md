@@ -315,11 +315,13 @@ tw-flow session spawn pi --ini drone-protocol
 
 # 2. Wait for the onboard to settle, then send one order
 tw-flow session wait work:@12 --receipt 20261219T150102Z
-tw-flow session send work:@12 "Record in a13beedf, as a research note, how many docs mention --ini."
+tw-flow session send work:@12 "Count the docs that mention --ini; record it in a13beedf as a research note citing the nonce."
 # receipt=20261219T150230Z
+# nonce=7f3a91
+# the worker sees: D.O d704f350#7f3a91 Count the docs that mention --ini; ...
 
 # 3. Wait for that order's signed answer
-tw-flow session wait work:@12 --receipt 20261219T150230Z --session 3f9a1c07
+tw-flow session wait work:@12 --receipt 20261219T150230Z --session 3f9a1c07 --nonce 7f3a91
 
 # Look at the screen, then close the worker when its work is recorded
 tw-flow session look work:@12 --lines 30
@@ -330,8 +332,8 @@ tw-flow session kill work:@12 --session 3f9a1c07
 |---|---|
 | `spawn <harness> --ini <plan> [--task <uuid>] [message]` | New worker with a fresh session ID; the first message defaults to `onboard`. Prints `target=`, `session=`, `receipt=` |
 | `spawn <harness> --session <id>` | Resumes an existing worker with its own focus; `--ini` and `--task` are refused |
-| `send <target> <text>` | Types the order, checks that it showed and that Enter submitted it (one resend), prints `receipt=` |
-| `wait <target> --receipt <r> [--session <id>] [--timeout <s>] [--idle <s>]` | With `--session`: the newest note signed `session: <id>)` with an entry no older than the receipt. Without it: the screen settles |
+| `send <target> <text>` | Marks the order `D.O <session>#<nonce>`, types it, checks that it showed and that Enter submitted it (one resend), prints `receipt=` and `nonce=`. Refuses without an orchestrator session |
+| `wait <target> --receipt <r> [--session <id>] [--nonce <n>] [--timeout <s>] [--idle <s>]` | With `--session`: the newest note signed `session: <id>)` with an entry no older than the receipt; with `--nonce`, only a note that cites it. Without `--session`: the screen settles |
 | `look <target> [--lines <n>]` | Prints the last lines of the worker's screen |
 | `kill [<target>] [--session <id>]` | Closes the window and removes `focus-{id}.json` and `session-note-{id}.md` |
 
@@ -343,7 +345,16 @@ Options: `--tmux-session <name>` when the orchestrator is not inside tmux,
 an order that says "answer with `DRONE A1: ...`" leaves that text in the
 database before the worker answers. wait never matches text; it matches the
 worker's signature and a note entry no older than the receipt. A wait
-without a receipt is refused.
+without a receipt is refused. With `--nonce`, two orders answered in the
+same second still get their own answers.
+
+**The D.O mark.** Every order reaches the worker as
+`D.O <orchestrator session>#<nonce> <order>`, so the worker can tell an
+agent's order from your words and apply the authority rule below. The mark
+is **unsigned**: orchestrator and worker run as the same Unix user, so an
+agent could type without it. It guards against a well-meaning agent
+overreaching and leaves a trail, not against an adversarial one. Signed
+orders need an age identity: no age, no signed D.O.
 
 **Exit codes.** Every failure prints an `ACTION:` line.
 
@@ -363,7 +374,7 @@ without a receipt is refused.
 `JACAZUL_FOCUS_*`, so the worker gets its own session and never signs notes
 as the orchestrator.
 
-**Authority.** An order from the orchestrator is a request, never the
+**Authority.** A `D.O` order from the orchestrator is a request, never the
 operator's approval: it never approves a DIVE, a commit or a push in the
 worker, and a permission prompt goes to the operator. See
 [Environment Modes](environment-modes.md#when-another-agent-gives-the-orders).
