@@ -195,6 +195,23 @@ Bootstrap pre-seed:
 JACAZUL_FOCUS_PLAN=my-plan JACAZUL_FOCUS_TASK=<uuid> jacazul-claude
 ```
 
+Launch a new session already anchored on an initiative (every launcher):
+```bash
+jacazul-claude --ini <plan> [--task <uuid>] [first message]
+tw-flow session anchor --ini <plan> [--task <uuid>]   # what the launcher runs
+```
+
+Drive worker sessions in tmux windows (the drone protocol, see
+[tw-flow session](tw-flow-session.md#drive-worker-sessions)):
+```bash
+tw-flow session spawn <harness> --ini <plan> [--task <uuid>] [message]
+tw-flow session spawn <harness> --session <id>         # resume a worker
+tw-flow session send <target> "<order>"                # prints receipt=
+tw-flow session wait <target> --receipt <r> --session <id>
+tw-flow session look <target> [--lines <n>]
+tw-flow session kill [<target>] --session <id>
+```
+
 ### Cache
 
 ```bash

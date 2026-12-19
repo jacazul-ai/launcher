@@ -67,6 +67,8 @@ tw-flow session list                    # List all independent sessions
 tw-flow session dump                    # Generate introspective handoff note
 tw-flow session resume                  # Print previous session handoff note (silent if none)
 tw-flow session purge                   # Remove orphan session files
+tw-flow session anchor --ini <plan>     # Anchor a session about to start
+tw-flow session spawn|send|wait|look|kill  # Drive worker sessions (drone)
 ```
 
 ---
@@ -275,6 +277,99 @@ fi
 
 ---
 
+## Launch on an Initiative
+
+When you want a new session that boots already anchored, pass `--ini` to any
+launcher (`jacazul-claude`, `jacazul-pi`, `jacazul-copilot`,
+`jacazul-opencode`, `jacazul-gemini`):
+
+```bash
+jacazul-claude --ini drone-protocol                   # first pending task
+jacazul-claude --ini drone-protocol --task a13beedf   # a task of that ini
+jacazul-pi --ini drone-protocol "onboard"             # with a first message
+```
+
+The launcher runs `tw-flow session anchor --ini <plan> [--task <uuid>]`
+before the harness starts, so the session's `focus-{id}.json` holds that
+plan and task. The launch aborts with an `ACTION:` line when the ini has no
+pending tasks, when the task is not pending, or when the task belongs to
+another ini. `--task` without `--ini` is refused. A session that already has
+a focus file (`--jacazul-session <id>`) is a resume: it keeps its own focus
+and refuses `--ini`.
+
+---
+
+## Drive Worker Sessions
+
+When you want one agent (the orchestrator) to drive other agent sessions
+(the workers) in tmux windows, use the drone protocol. Each order is a
+transaction with a receipt, and each answer is a task note the worker signs
+with its own session.
+
+```bash
+# 1. Spawn: opens a tmux window and starts the launcher in it
+tw-flow session spawn pi --ini drone-protocol
+# target=work:@12
+# session=3f9a1c07
+# receipt=20261219T150102Z
+
+# 2. Wait for the onboard to settle, then send one order
+tw-flow session wait work:@12 --receipt 20261219T150102Z
+tw-flow session send work:@12 "Record in a13beedf, as a research note, how many docs mention --ini."
+# receipt=20261219T150230Z
+
+# 3. Wait for that order's signed answer
+tw-flow session wait work:@12 --receipt 20261219T150230Z --session 3f9a1c07
+
+# Look at the screen, then close the worker when its work is recorded
+tw-flow session look work:@12 --lines 30
+tw-flow session kill work:@12 --session 3f9a1c07
+```
+
+| Subcommand | What it does |
+|---|---|
+| `spawn <harness> --ini <plan> [--task <uuid>] [message]` | New worker with a fresh session ID; the first message defaults to `onboard`. Prints `target=`, `session=`, `receipt=` |
+| `spawn <harness> --session <id>` | Resumes an existing worker with its own focus; `--ini` and `--task` are refused |
+| `send <target> <text>` | Types the order, checks that it showed and that Enter submitted it (one resend), prints `receipt=` |
+| `wait <target> --receipt <r> [--session <id>] [--timeout <s>] [--idle <s>]` | With `--session`: the newest note signed `session: <id>)` with an entry no older than the receipt. Without it: the screen settles |
+| `look <target> [--lines <n>]` | Prints the last lines of the worker's screen |
+| `kill [<target>] [--session <id>]` | Closes the window and removes `focus-{id}.json` and `session-note-{id}.md` |
+
+Options: `--tmux-session <name>` when the orchestrator is not inside tmux,
+`--dir <path>` for the window's directory. Defaults: `--timeout 25`,
+`--idle 20`.
+
+**Why the receipt.** An answer matched by text can be the question itself:
+an order that says "answer with `DRONE A1: ...`" leaves that text in the
+database before the worker answers. wait never matches text; it matches the
+worker's signature and a note entry no older than the receipt. A wait
+without a receipt is refused.
+
+**Exit codes.** Every failure prints an `ACTION:` line.
+
+| Exit | Meaning |
+|---|---|
+| 0 | Answer found, or the screen settled |
+| 2 | Refused: bad arguments, no pane, no receipt, unknown ini or session |
+| 3 | The order never showed on the pane, or Enter never submitted it |
+| 4 | Timed out; wait again with the same receipt, nothing is lost |
+| 5 | The window closed before an answer |
+| 6 | A permission prompt stopped the worker; answer it in the window |
+| 7 | The worker went idle without an answer; it may be asking a question |
+
+**Isolation.** spawn starts the worker with `env -u` for the orchestrator's
+`JACAZUL_ENV_INITIALIZED`, `JACAZUL_SESSION_ID`, `JACAZUL_SESSION_SHORT`,
+`JACAZUL_TASK_SIGNATURE`, `JACAZUL_RESPONSE_SIGNATURE` and
+`JACAZUL_FOCUS_*`, so the worker gets its own session and never signs notes
+as the orchestrator.
+
+**Authority.** An order from the orchestrator is a request, never the
+operator's approval: it never approves a DIVE, a commit or a push in the
+worker, and a permission prompt goes to the operator. See
+[Environment Modes](environment-modes.md#when-another-agent-gives-the-orders).
+
+---
+
 ## Autonomous Orchestration (Future Direction)
 
 `tw-flow session dump` is designed as a building block for autonomous
@@ -313,4 +408,4 @@ current `session-resume` plan — tracked as a future initiative.
 ---
 
 **Status:** Design in progress — `session-resume` plan
-**Last Updated:** 2026-04-04
+**Last Updated:** 2026-12-19
