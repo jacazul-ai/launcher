@@ -332,6 +332,7 @@ tw-flow session kill work:@12 --session 3f9a1c07
 |---|---|
 | `spawn <harness> --ini <plan> [--task <uuid>] [message]` | New worker with a fresh session ID; the first message defaults to `onboard`. Prints `target=`, `session=`, `receipt=` |
 | `spawn <harness> --session <id>` | Resumes an existing worker with its own focus; `--ini` and `--task` are refused |
+| `spawn ... -- <launcher args>` | Passes everything after `--` to the launcher as it is, before the first message, e.g. `-- --model openai-codex/gpt-6.2-sol` |
 | `send <target> <text>` | Marks the order `D.O <session>#<nonce>`, types it, checks that it showed and that Enter submitted it (one resend), prints `receipt=` and `nonce=`. Refuses without an orchestrator session |
 | `wait <target> --receipt <r> [--session <id>] [--nonce <n>] [--timeout <s>] [--idle <s>]` | With `--session`: the newest note signed `session: <id>)` with an entry no older than the receipt; with `--nonce`, only a note that cites it. Without `--session`: the screen settles |
 | `look <target> [--lines <n>]` | Prints the last lines of the worker's screen |

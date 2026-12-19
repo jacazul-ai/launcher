@@ -106,8 +106,11 @@ then follows one procedure, carried by the `jacazul-engine` skill:
    acceptance criteria, recorded in the DESIGN task. The contract is
    yours; the agent asks about whatever it has not understood.
 3. Asks for your approval with its own question ("Posso começar o
-   DIVE?"). It never dictates a phrase for you to type; any clear yes
-   approves. Nothing is implemented before it.
+   DIVE?"). It never dictates a phrase for you to type; any clear yes to
+   that question approves, "dive", "pode" or "manda ver" included, and the
+   agent never asks again in other words. A question back about the
+   contract is not a yes: the agent answers it and asks again. Nothing is
+   implemented before the approval.
    The approval gives the agent autonomy for the rest of the initiative:
    it commits, closes each task with an `OUTCOME` and moves the focus to
    the next task without asking you each time. The agent marks the
