@@ -1294,8 +1294,11 @@ class FlowManager:
             os.path.join(data_dir, f"session-note-{session}.md"),
         )
 
-    def drone_answer(self, since, session: str) -> str:
-        """Return the newest note signed by session since a receipt."""
+    def drone_answer(self, since, session: str, nonce: str = "") -> str:
+        """Return the newest note signed by session since a receipt.
+
+        With a nonce, only a note that cites that order's nonce counts.
+        """
         after = (since - timedelta(seconds=1)).strftime("%Y%m%dT%H%M%SZ")
         signature = f"session: {session})"
         receipt = since.strftime("%Y%m%dT%H%M%SZ")
@@ -1305,6 +1308,7 @@ class FlowManager:
             for note in t.get("annotations", [])
             if note.get("entry", "") >= receipt
             and note.get("description", "").endswith(signature)
+            and nonce in note.get("description", "")
         ]
         if not answers:
             return ""
@@ -1800,6 +1804,7 @@ DRONE_OPTIONS = (
     "--tmux-session",
     "--dir",
     "--receipt",
+    "--nonce",
     "--timeout",
     "--idle",
     "--lines",
@@ -1810,7 +1815,7 @@ DRONE_USAGE = (
     "| --session <id>) [--tmux-session <name>] [--dir <path>] [message]\n"
     "       tw-flow session send <target> <text>\n"
     "       tw-flow session wait <target> --receipt <r> [--session <id>] "
-    "[--timeout <s>] [--idle <s>]\n"
+    "[--nonce <n>] [--timeout <s>] [--idle <s>]\n"
     "       tw-flow session look <target> [--lines <n>]\n"
     "       tw-flow session kill [<target>] [--session <id>]"
 )
@@ -1864,17 +1869,27 @@ def run_drone(flow, sub: str, words: List[str]):
                 },
             )
         elif sub == "send":
-            print(f"receipt={drone.send(rest[0], ' '.join(rest[1:]))}")
+            receipt, nonce = drone.send(rest[0], " ".join(rest[1:]))
+            print(f"receipt={receipt}\nnonce={nonce}")
         elif sub == "look":
             print(drone.look(rest[0], int(float(opts.get("lines", 40)))))
         elif sub == "wait":
+            nonce = opts.get("nonce", "")
+            if nonce and not re.fullmatch(r"[0-9a-f]{6}", nonce):
+                raise drone.DroneError(
+                    drone.REFUSED,
+                    f"'{nonce}' is not a drone nonce.\n"
+                    "   ACTION: pass the nonce=... value that send printed.",
+                )
             answer = drone.wait(
                 rest[0],
                 opts.get("receipt", ""),
                 opts.get("session", ""),
                 float(opts.get("timeout", 25)),
                 float(opts.get("idle", 20)),
-                flow.drone_answer,
+                lambda since, session: flow.drone_answer(
+                    since, session, nonce
+                ),
             )
             if answer:
                 print(answer)

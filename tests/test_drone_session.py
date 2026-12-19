@@ -26,10 +26,18 @@ if [ -n "$ini" ]; then
 fi
 echo "booted $session first=$first leak=${JACAZUL_ENV_INITIALIZED:-none}"
 while IFS= read -r line; do
+    nonce=""
+    case "$line" in
+        D.O\\ *)
+            set -- $line
+            nonce="${2#*#}"
+            line="${line#D.O $2 }" ;;
+    esac
     case "$line" in
         answer\\ *)
             set -- $line
-            "$FAKE_FLOW" note "$2" research "DRONE A: $3" >/dev/null
+            "$FAKE_FLOW" note "$2" research "DRONE A: $3 nonce=$nonce" \\
+                >/dev/null
             echo "answered" ;;
         ask) echo "Do you want to proceed?" ;;
         *) echo "heard: $line" ;;
@@ -62,6 +70,7 @@ class DroneSessionTest(JacazulTest):
                 "PATH": f"{self.bin_dir}:{self.env['PATH']}",
                 "FAKE_FLOW": self.tw_flow,
                 "JACAZUL_ENV_INITIALIZED": "leaked",
+                "JACAZUL_SESSION_SHORT": "orch0001",
                 "JACAZUL_DRONE_POLL": "0.3",
                 "JACAZUL_DRONE_SUBMIT_GRACE": "2",
             }
@@ -184,6 +193,58 @@ class DroneSessionTest(JacazulTest):
         self.assertEqual(code, 0, msg=err)
         self.assertIn("DRONE A: 42", out)
         self.assertIn(f"session: {info['session']})", out)
+
+    def test_send_marks_the_order_as_a_drone_order(self):
+        info = self.spawn()
+
+        out, err, code = self.flow(f"send {info['target']} 'hello there'")
+
+        self.assertEqual(code, 0, msg=err)
+        nonce = self.fields(out)["nonce"]
+        self.assertRegex(nonce, r"^[0-9a-f]{6}$")
+        self.wait_screen(info["target"], "heard: hello there")
+        self.assertIn(
+            f"D.O orch0001#{nonce} hello there", self.screen(info["target"])
+        )
+
+    def test_send_refuses_without_an_orchestrator_session(self):
+        info = self.spawn()
+        for name in ("JACAZUL_SESSION_SHORT", "JACAZUL_SESSION_ID"):
+            self.env.pop(name, None)
+
+        _, err, code = self.flow(f"send {info['target']} 'hello'")
+
+        self.assertEqual(code, 2)
+        self.assertIn("ACTION:", err)
+        self.assertNotIn("hello", self.screen(info["target"]))
+
+    def test_wait_with_a_nonce_returns_that_orders_answer(self):
+        info = self.spawn()
+        out, err, code = self.flow(
+            f"send {info['target']} 'answer {self.first[:8]} 1'"
+        )
+        self.assertEqual(code, 0, msg=err)
+        first = self.fields(out)
+        self.wait_screen(info["target"], "answered")
+        out, err, code = self.flow(
+            f"send {info['target']} 'answer {self.first[:8]} 2'"
+        )
+        self.assertEqual(code, 0, msg=err)
+        second = self.fields(out)
+        deadline = time.time() + 10
+        while self.screen(info["target"]).count("answered") < 2:
+            self.assertLess(time.time(), deadline, "second answer missing")
+            time.sleep(0.2)
+
+        out, err, code = self.flow(
+            f"wait {info['target']} --session {info['session']} "
+            f"--receipt {first['receipt']} --nonce {first['nonce']} "
+            "--timeout 10"
+        )
+
+        self.assertEqual(code, 0, msg=err)
+        self.assertIn(f"DRONE A: 1 nonce={first['nonce']}", out)
+        self.assertNotIn(second["nonce"], out)
 
     def test_wait_refuses_without_a_receipt(self):
         info = self.spawn()

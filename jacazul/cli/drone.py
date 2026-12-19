@@ -11,6 +11,7 @@ than the receipt, never text that the question already contains.
 import hashlib
 import os
 import re
+import secrets
 import shlex
 import subprocess
 import time
@@ -41,6 +42,10 @@ DEFAULT_PERMISSION = (
 )
 
 RECEIPT_FORMAT = "%Y%m%dT%H%M%SZ"
+
+# Every order starts with this mark, the orchestrator's session and a
+# nonce, so a worker can tell an agent's order from the operator's words.
+ORDER_MARK = "D.O"
 
 
 class DroneError(Exception):
@@ -111,15 +116,36 @@ def _changed(target: str, before: str, secs: float) -> bool:
     return False
 
 
-def send(target: str, text: str) -> str:
-    """Type one order, submit it, and return its receipt."""
+def origin_session() -> str:
+    """Return the orchestrator's short session ID, or refuse."""
+    short = os.environ.get("JACAZUL_SESSION_SHORT", "")
+    short = short or os.environ.get("JACAZUL_SESSION_ID", "")[:8]
+    if not short:
+        raise DroneError(
+            REFUSED,
+            "No orchestrator session to mark the order with.\n"
+            "   ACTION: run the orchestrator from a jacazul launcher, so "
+            "JACAZUL_SESSION_ID is set.",
+        )
+    return short
+
+
+def mark(origin: str, nonce: str, text: str) -> str:
+    """Prefix an order with its drone mark: D.O <session>#<nonce>."""
+    return f"{ORDER_MARK} {origin}#{nonce} {text}"
+
+
+def send(target: str, text: str) -> tuple:
+    """Type one marked order, submit it, return (receipt, nonce)."""
     if not text.strip():
         raise DroneError(REFUSED, "Refusing to send an empty order.")
+    origin = origin_session()
     require_pane(target)
     grace = _seconds("JACAZUL_DRONE_SUBMIT_GRACE", 15)
+    nonce = secrets.token_hex(3)
     receipt = receipt_now()
     before = _snapshot(target)
-    _tmux("send-keys", "-t", target, "-l", "--", text)
+    _tmux("send-keys", "-t", target, "-l", "--", mark(origin, nonce, text))
     if not _changed(target, before, grace):
         raise DroneError(
             NOT_RECEIVED,
@@ -131,7 +157,7 @@ def send(target: str, text: str) -> str:
     for _ in range(2):
         _tmux("send-keys", "-t", target, "Enter")
         if _changed(target, typed, grace):
-            return receipt
+            return receipt, nonce
     raise DroneError(
         NOT_RECEIVED,
         f"The order was typed on '{target}' but never submitted.\n"
