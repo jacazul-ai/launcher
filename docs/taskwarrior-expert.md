@@ -103,8 +103,11 @@ then follows one procedure, carried by the `jacazul-engine` skill:
    full chain (DESIGN, EXECUTE, TEST, REFINE) is the ideal; legacy or
    narrow work can be just DESIGN and EXECUTE, with or without TEST.
 2. Closes the contract with you: behavior, scope, risks, exclusions and
-   acceptance criteria, recorded in the DESIGN task.
-3. Waits for your explicit approval. Nothing is implemented before it.
+   acceptance criteria, recorded in the DESIGN task. The contract is
+   yours; the agent asks about whatever it has not understood.
+3. Asks for your approval with its own question ("Posso começar o
+   DIVE?"). It never dictates a phrase for you to type; any clear yes
+   approves. Nothing is implemented before it.
    The approval gives the agent autonomy for the rest of the initiative:
    it commits, closes each task with an `OUTCOME` and moves the focus to
    the next task without asking you each time. The agent marks the
