@@ -208,7 +208,7 @@ class TestHatchEngine(unittest.TestCase):
         # the reference tells the agent what to do when it is there.
         self.assertIn("`📋 Session Handoff` section", rendered_session)
 
-    def test_hatch_routes_e2e_development_to_its_reference(self):
+    def test_hatch_routes_dive_development_to_its_reference(self):
         hatch_prompt("gemini", persona_override="arnalbam")
 
         engine_dir = os.path.join(self.script_dir, "skills", "jacazul-engine")
@@ -222,43 +222,52 @@ class TestHatchEngine(unittest.TestCase):
         ) as glossary_file:
             rendered_glossary = glossary_file.read()
         with open(
-            os.path.join(references_dir, "e2e-development.md"),
+            os.path.join(references_dir, "dive-development.md"),
             encoding="utf-8",
-        ) as e2e_file:
-            rendered_e2e = e2e_file.read()
+        ) as dive_file:
+            rendered_dive = dive_file.read()
 
         # Like i&d: the hub alone routes the trigger to the reference; the
         # glossary names the trigger and its non-triggers without a path,
         # since references never point at other references.
-        self.assertIn("`references/e2e-development.md`", rendered_skill)
-        self.assertIn("not `e2e` alone or end-to-end tests", rendered_skill)
-        self.assertIn("## E2E Development", rendered_glossary)
+        self.assertIn("`references/dive-development.md`", rendered_skill)
+        self.assertIn("not a request about end-to-end tests", rendered_skill)
+        self.assertIn("## DIVE Development", rendered_glossary)
+        self.assertIn("`DIVE` alone", rendered_glossary)
         self.assertIn("**Not a trigger:**", rendered_glossary)
-        self.assertNotIn("references/e2e", rendered_glossary)
-        self.assertIn("pode implementar E2E", rendered_e2e)
-        self.assertIn("## 7. Review the Trail", rendered_e2e)
+        self.assertNotIn("references/dive", rendered_glossary)
+        self.assertIn("Define, Implement, Validate, Exhibit", rendered_dive)
+        self.assertIn("pode implementar DIVE", rendered_dive)
+        self.assertIn("## 7. Review the Trail", rendered_dive)
         # The approval lets the agent commit, close tasks and move the focus
         # while it implements, and that autonomy is only safe when every
         # commit is atomic.
-        self.assertIn("**Autonomy:**", rendered_e2e)
-        self.assertIn("without asking per commit", rendered_e2e)
-        self.assertIn('without asking "Shall I close this?"', rendered_e2e)
+        self.assertIn("**Autonomy:**", rendered_dive)
+        self.assertIn("without asking per commit", rendered_dive)
+        self.assertIn('without asking "Shall I close this?"', rendered_dive)
         self.assertIn(
-            "**Focus:** `done` anchors the next task", rendered_e2e
+            "**Focus:** `done` anchors the next task", rendered_dive
         )
-        self.assertIn("never includes a push", rendered_e2e)
+        self.assertIn("never includes a push", rendered_dive)
         self.assertIn(
-            "Atomicity is what makes that autonomy safe", rendered_e2e
+            "Atomicity is what makes that autonomy safe", rendered_dive
         )
         # The autonomy also lives where the agent always looks: the approval
         # marks the plan, status shows it, and the hub close rules and the
         # router name it, so the always-loaded "ask first" rules never
         # override the approved initiative.
-        self.assertIn("`tw-flow e2e <plan>`", rendered_e2e)
-        self.assertIn("**E2E exception:**", rendered_skill)
+        self.assertIn("`tw-flow dive <plan>`", rendered_dive)
+        self.assertIn("**DIVE exception:**", rendered_skill)
         self.assertIn("the approval is the consent", rendered_skill)
-        self.assertIn('("pode implementar E2E")', rendered_skill)
-        self.assertIn("`E2E AUTONOMY` in `tw-flow status`", rendered_skill)
+        self.assertIn('("pode implementar DIVE")', rendered_skill)
+        self.assertIn("`DIVE AUTONOMY` in `tw-flow status`", rendered_skill)
+        # The rename leaves no E2E name behind for the procedure.
+        self.assertFalse(
+            os.path.exists(os.path.join(references_dir, "e2e-development.md"))
+        )
+        for rendered in (rendered_skill, rendered_glossary, rendered_dive):
+            self.assertNotIn("E2E", rendered)
+            self.assertNotIn("tw-flow e2e", rendered)
 
 
 if __name__ == "__main__":

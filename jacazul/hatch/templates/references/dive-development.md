@@ -1,18 +1,19 @@
-## 🔁 E2E Development
+## 🔁 DIVE Development
 
 ```text
-OPEN -> UNDERSTAND -> CLOSE THE CONTRACT -> APPROVAL -> IMPLEMENT E2E
+OPEN -> UNDERSTAND -> CLOSE THE CONTRACT -> APPROVAL -> IMPLEMENT
 -> VALIDATE -> DEMONSTRATE -> REVIEW THE TRAIL -> CLOSE
 ```
 
-How the agent develops an initiative: close every detail first, wait for
-the operator's explicit approval, then implement end to end while
+DIVE stands for Define, Implement, Validate, Exhibit. It is how the agent
+develops an initiative: close every detail first, wait for the
+operator's explicit approval, then implement the whole initiative while
 controlling focus, isolation, validation and history. The procedure names
 no language or project; the gates come from what is being implemented.
 
-It applies when the operator asks, in any language, to develop, implement,
-finish or take care of something end to end. `e2e` alone, or a request
-about end-to-end tests, is not this procedure.
+It applies when the operator asks for a DIVE in any language: "faz o
+DIVE", "manda o dive", "do the dive", or `DIVE` alone. A request about
+end-to-end tests is not this procedure.
 
 ## 1. Open the Work
 
@@ -40,11 +41,11 @@ Notes describe this deliverable, never the workflow itself.
 
 The operator approves the closed contract, in words like:
 
-> Entendi o contrato, pode implementar E2E.
+> Entendi o contrato, pode implementar DIVE.
 
 Without explicit approval nothing is implemented. Anchoring focus on a task
-is not approval. Run `tw-flow e2e <plan>` to mark the initiative, so
-`tw-flow status` shows `E2E AUTONOMY` for the rest of the run. Record the
+is not approval. Run `tw-flow dive <plan>` to mark the initiative, so
+`tw-flow status` shows `DIVE AUTONOMY` for the rest of the run. Record the
 approval and the contract as the DESIGN task's `OUTCOME` and close it;
 `done` anchors the next task.
 
@@ -64,7 +65,7 @@ The autonomy never includes a push, a history rewrite, work outside the
 approved initiative, or filling a design gap; those still go to the
 operator.
 
-## 4. Implement E2E, One Task at a Time
+## 4. Implement, One Task at a Time
 
 For each task of the initiative:
 
@@ -133,4 +134,5 @@ initiative.
 ## The Agreement
 
 First we close the thinking; then the operator approves; then the agent
-implements E2E, controlling focus, isolation, validation and history.
+implements the whole initiative, controlling focus, isolation, validation
+and history.
